@@ -1,0 +1,8 @@
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-5Pi5eFWPJwkE4k5No+pCBSKd/uRatZmXytdUIcvRV+k='; style-src 'sha256-8bS+IpGc9UH0PeL51TZasJQmEm3o5gmXZ0DyKxsdwZM=' 'sha256-UGUqZFu5bklE7hNivZoW64A3dIklt0PxQJgt7VXRiAo='; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+  X-Robots-Tag: noindex

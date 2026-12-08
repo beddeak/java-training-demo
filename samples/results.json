@@ -1,0 +1,247 @@
+{
+  "jdk": "25.0.5.0.2",
+  "problems": {
+    "average-score": {
+      "attempt": [
+        {
+          "name": "averageOfThreeScores",
+          "input": "scores = [90, 85, 80]",
+          "expected": "85.0",
+          "actual": "85.0",
+          "passed": true
+        },
+        {
+          "name": "averageWithFraction",
+          "input": "scores = [1, 2]",
+          "expected": "1.5",
+          "actual": "1.0",
+          "passed": false
+        },
+        {
+          "name": "averageOfUnevenTotal",
+          "input": "scores = [70, 85, 90]",
+          "expected": "81.66666666666667",
+          "actual": "81.0",
+          "passed": false
+        },
+        {
+          "name": "singleScore",
+          "input": "scores = [100]",
+          "expected": "100.0",
+          "actual": "100.0",
+          "passed": true
+        },
+        {
+          "name": "emptyArrayReturnsZero",
+          "input": "scores = []",
+          "expected": "0.0",
+          "actual": "java.lang.ArithmeticException: / by zero",
+          "passed": false
+        }
+      ],
+      "fixed": [
+        {
+          "name": "averageOfThreeScores",
+          "input": "scores = [90, 85, 80]",
+          "expected": "85.0",
+          "actual": "85.0",
+          "passed": true
+        },
+        {
+          "name": "averageWithFraction",
+          "input": "scores = [1, 2]",
+          "expected": "1.5",
+          "actual": "1.5",
+          "passed": true
+        },
+        {
+          "name": "averageOfUnevenTotal",
+          "input": "scores = [70, 85, 90]",
+          "expected": "81.66666666666667",
+          "actual": "81.66666666666667",
+          "passed": true
+        },
+        {
+          "name": "singleScore",
+          "input": "scores = [100]",
+          "expected": "100.0",
+          "actual": "100.0",
+          "passed": true
+        },
+        {
+          "name": "emptyArrayReturnsZero",
+          "input": "scores = []",
+          "expected": "0.0",
+          "actual": "0.0",
+          "passed": true
+        }
+      ]
+    },
+    "count-word": {
+      "attempt": [
+        {
+          "name": "countsLowercaseMatches",
+          "input": "text = \"the cat and the hat\", word = \"the\"",
+          "expected": "2",
+          "actual": "0",
+          "passed": false
+        },
+        {
+          "name": "ignoresCase",
+          "input": "text = \"The cat and THE hat\", word = \"the\"",
+          "expected": "2",
+          "actual": "0",
+          "passed": false
+        },
+        {
+          "name": "ignoresPunctuation",
+          "input": "text = \"Stop. Look, listen: stop!\", word = \"stop\"",
+          "expected": "2",
+          "actual": "0",
+          "passed": false
+        },
+        {
+          "name": "matchesWholeWordsOnly",
+          "input": "text = \"theme there the\", word = \"the\"",
+          "expected": "1",
+          "actual": "0",
+          "passed": false
+        },
+        {
+          "name": "emptyTextHasNoMatches",
+          "input": "text = \"\", word = \"the\"",
+          "expected": "0",
+          "actual": "0",
+          "passed": true
+        }
+      ],
+      "fixed": [
+        {
+          "name": "countsLowercaseMatches",
+          "input": "text = \"the cat and the hat\", word = \"the\"",
+          "expected": "2",
+          "actual": "2",
+          "passed": true
+        },
+        {
+          "name": "ignoresCase",
+          "input": "text = \"The cat and THE hat\", word = \"the\"",
+          "expected": "2",
+          "actual": "2",
+          "passed": true
+        },
+        {
+          "name": "ignoresPunctuation",
+          "input": "text = \"Stop. Look, listen: stop!\", word = \"stop\"",
+          "expected": "2",
+          "actual": "2",
+          "passed": true
+        },
+        {
+          "name": "matchesWholeWordsOnly",
+          "input": "text = \"theme there the\", word = \"the\"",
+          "expected": "1",
+          "actual": "1",
+          "passed": true
+        },
+        {
+          "name": "emptyTextHasNoMatches",
+          "input": "text = \"\", word = \"the\"",
+          "expected": "0",
+          "actual": "0",
+          "passed": true
+        }
+      ]
+    },
+    "second-largest": {
+      "attempt": [
+        {
+          "name": "distinctValues",
+          "input": "nums = [4, 9, 2, 7]",
+          "expected": "OptionalInt[7]",
+          "actual": "OptionalInt[7]",
+          "passed": true
+        },
+        {
+          "name": "duplicatesOfLargest",
+          "input": "nums = [5, 5, 3]",
+          "expected": "OptionalInt[3]",
+          "actual": "OptionalInt[5]",
+          "passed": false
+        },
+        {
+          "name": "negativeNumbers",
+          "input": "nums = [-3, -1, -2]",
+          "expected": "OptionalInt[-2]",
+          "actual": "OptionalInt[-2]",
+          "passed": true
+        },
+        {
+          "name": "allEqualHasNoSecond",
+          "input": "nums = [8, 8, 8]",
+          "expected": "OptionalInt.empty",
+          "actual": "OptionalInt[8]",
+          "passed": false
+        },
+        {
+          "name": "singleElementHasNoSecond",
+          "input": "nums = [42]",
+          "expected": "OptionalInt.empty",
+          "actual": "java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 1",
+          "passed": false
+        },
+        {
+          "name": "doesNotModifyInput",
+          "input": "nums = [3, 1, 2], then read nums again",
+          "expected": "[3, 1, 2]",
+          "actual": "[1, 2, 3]",
+          "passed": false
+        }
+      ],
+      "fixed": [
+        {
+          "name": "distinctValues",
+          "input": "nums = [4, 9, 2, 7]",
+          "expected": "OptionalInt[7]",
+          "actual": "OptionalInt[7]",
+          "passed": true
+        },
+        {
+          "name": "duplicatesOfLargest",
+          "input": "nums = [5, 5, 3]",
+          "expected": "OptionalInt[3]",
+          "actual": "OptionalInt[3]",
+          "passed": true
+        },
+        {
+          "name": "negativeNumbers",
+          "input": "nums = [-3, -1, -2]",
+          "expected": "OptionalInt[-2]",
+          "actual": "OptionalInt[-2]",
+          "passed": true
+        },
+        {
+          "name": "allEqualHasNoSecond",
+          "input": "nums = [8, 8, 8]",
+          "expected": "OptionalInt.empty",
+          "actual": "OptionalInt.empty",
+          "passed": true
+        },
+        {
+          "name": "singleElementHasNoSecond",
+          "input": "nums = [42]",
+          "expected": "OptionalInt.empty",
+          "actual": "OptionalInt.empty",
+          "passed": true
+        },
+        {
+          "name": "doesNotModifyInput",
+          "input": "nums = [3, 1, 2], then read nums again",
+          "expected": "[3, 1, 2]",
+          "actual": "[3, 1, 2]",
+          "passed": true
+        }
+      ]
+    }
+  }
+}

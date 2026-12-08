@@ -1,0 +1,15 @@
+{
+  "name": "java-forge-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Click-through demo of a Java practice loop with simulated grading and AI hints.",
+  "engines": {
+    "node": ">=22.2"
+  },
+  "scripts": {
+    "verify": "node scripts/verify.mjs",
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs",
+    "check": "node scripts/check-flow.mjs index.html"
+  }
+}
