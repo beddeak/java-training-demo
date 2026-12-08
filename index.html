@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Java Forge Demo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Public demo of Java Forge: submit a Java sample, read the failing tests, get an AI hint, resubmit and pass. All grading and AI output is simulated.">
+<meta name="robots" content="noindex">
+<style>
+/* Layout: a practice desk. Problem brief on the left, the submit -> feedback loop on the right; one column on phones. */
+:root {
+  --bg: #F4F6F9; --surface: #FFFFFF; --sunken: #ECEFF4; --ink: #131820; --muted: #586172; --line: #D9DEE6;
+  --accent: #2A57C0; --accent-ink: #FFFFFF; --accent-soft: #E6ECFA;
+  --pass: #157246; --pass-soft: #E3F2E9; --fail: #B0261B; --fail-soft: #FBE9E7;
+  --sim: #845000; --sim-soft: #FFF1D6; --sim-line: #E6BE70;
+  --code-bg: #FAFBFC; --code-gutter: #98A0AC; --code-added: #E1F2E6; --code-mark: #157246;
+  --tok-kw: #9B2F99; --tok-str: #3A7F36; --tok-num: #935700; --tok-com: #868D99; --tok-type: #1D67A8; --tok-ann: #7A5A00;
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Code", "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1116; --surface: #161A21; --sunken: #1C212A; --ink: #E5E9F0; --muted: #98A1B0; --line: #2A313C;
+    --accent: #88A6FF; --accent-ink: #0E1116; --accent-soft: #1B2440;
+    --pass: #5ACF93; --pass-soft: #10261A; --fail: #FF7D70; --fail-soft: #2C1512;
+    --sim: #F2C46C; --sim-soft: #2A2110; --sim-line: #6B5322;
+    --code-bg: #12161C; --code-gutter: #5D6675; --code-added: #12281B; --code-mark: #5ACF93;
+    --tok-kw: #D28AE8; --tok-str: #9ACA7C; --tok-num: #E2A468; --tok-com: #7B8493; --tok-type: #7DB7F0; --tok-ann: #E3C46A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1116; --surface: #161A21; --sunken: #1C212A; --ink: #E5E9F0; --muted: #98A1B0; --line: #2A313C;
+  --accent: #88A6FF; --accent-ink: #0E1116; --accent-soft: #1B2440;
+  --pass: #5ACF93; --pass-soft: #10261A; --fail: #FF7D70; --fail-soft: #2C1512;
+  --sim: #F2C46C; --sim-soft: #2A2110; --sim-line: #6B5322;
+  --code-bg: #12161C; --code-gutter: #5D6675; --code-added: #12281B; --code-mark: #5ACF93;
+  --tok-kw: #D28AE8; --tok-str: #9ACA7C; --tok-num: #E2A468; --tok-com: #7B8493; --tok-type: #7DB7F0; --tok-ann: #E3C46A;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1240px; margin-inline: auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: clamp(1.6rem, 1.15rem + 1.6vw, 2.25rem); font-weight: 650; letter-spacing: -0.015em; }
+h2 { font-size: 1.05rem; font-weight: 650; }
+h3 { font-size: 1rem; font-weight: 650; }
+p { margin: 0; }
+a { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: 0.88em; background: var(--sunken); border-radius: 4px; padding: 0.08em 0.32em; overflow-wrap: anywhere; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.eyebrow { font-size: 0.75rem; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+/* Top bar and notice */
+.band-top { background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; }
+.brand-mark { width: 28px; height: 28px; border-radius: 7px; background: var(--ink); color: var(--surface); display: grid; place-items: center; font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; }
+.top-link { color: var(--muted); text-decoration: none; font-size: 0.9rem; font-weight: 600; }
+.top-link:hover { color: var(--ink); }
+.band-notice { background: var(--sim-soft); border-bottom: 1px solid var(--sim-line); color: var(--ink); }
+.notice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-block: 8px; font-size: 0.875rem; }
+
+/* Chips and badges */
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 0.75rem; font-weight: 650; line-height: 1; padding: 5px 8px; border-radius: 999px; background: var(--sunken); color: var(--muted); white-space: nowrap; }
+.chip.easy { background: var(--pass-soft); color: var(--pass); }
+.chip.medium { background: var(--sim-soft); color: var(--sim); }
+.chip.done { background: var(--pass-soft); color: var(--pass); }
+.sim-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 4px 8px; border-radius: 6px; border: 1px dashed var(--sim-line); background: var(--sim-soft); color: var(--sim); white-space: nowrap; }
+.sim-badge svg { width: 13px; height: 13px; }
+
+/* Buttons */
+.btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 18px; border-radius: 8px; font: inherit; font-weight: 650; font-size: 0.93rem; text-decoration: none; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn[disabled] { cursor: default; opacity: 0.65; filter: none; }
+.btn svg { width: 16px; height: 16px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+/* Home */
+.main { padding-block: 28px 48px; display: grid; gap: 36px; }
+.intro { display: grid; gap: 14px; max-width: 760px; }
+.lede { color: var(--muted); font-size: 1.02rem; max-width: 65ch; }
+.cards { display: grid; gap: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.card { display: grid; grid-template-rows: auto auto 1fr auto; gap: 10px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); text-decoration: none; }
+.card:hover { border-color: var(--accent); }
+.card .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.card p { color: var(--muted); font-size: 0.92rem; }
+.card .open { display: flex; justify-content: space-between; align-items: center; font-weight: 650; color: var(--accent); font-size: 0.92rem; padding-top: 10px; border-top: 1px solid var(--line); }
+.card .open span:first-child { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.section { display: grid; gap: 14px; }
+.flow { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(5, minmax(0, 1fr)); counter-reset: flow; }
+.flow li { counter-increment: flow; display: grid; gap: 4px; padding: 12px 14px; border-top: 2px solid var(--line); }
+.flow li::before { content: counter(flow); font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+.flow strong { font-size: 0.93rem; }
+.flow span { color: var(--muted); font-size: 0.86rem; }
+.split { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.split > div { display: grid; gap: 8px; align-content: start; padding: 18px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
+.split ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; color: var(--ink); font-size: 0.93rem; }
+
+/* Problem desk */
+.crumbs { display: flex; gap: 8px; align-items: center; font-size: 0.88rem; color: var(--muted); }
+.crumbs a { text-decoration: none; font-weight: 600; }
+.desk { display: grid; gap: 20px; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; }
+.brief { display: grid; gap: 16px; padding: 22px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); min-width: 0; }
+.brief .row { display: flex; flex-wrap: wrap; gap: 6px; }
+.brief > p, .brief li { max-width: 65ch; }
+.brief ul.rules { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; }
+.sig { margin: 0; padding: 10px 12px; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
+.sig code { background: none; padding: 0; font-size: 0.86rem; white-space: pre; overflow-wrap: normal; }
+.cases { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cases li { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.cases .name { background: none; padding: 0; font-weight: 600; font-size: 0.85rem; }
+.io { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 10px; font-size: 0.85rem; align-items: baseline; }
+.io dt { color: var(--muted); font-size: 0.78rem; }
+.io dd { margin: 0; min-width: 0; }
+.io dd code { background: none; padding: 0; }
+.io .actual code { color: var(--fail); font-weight: 600; }
+
+.work { display: grid; gap: 16px; min-width: 0; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.steps li { display: grid; gap: 6px; font-size: 0.78rem; font-weight: 600; color: var(--muted); line-height: 1.25; }
+.steps li::before { content: ""; height: 4px; border-radius: 4px; background: var(--line); }
+.steps li.done::before { background: var(--pass); }
+.steps li.current::before { background: var(--accent); }
+.steps li.current { color: var(--ink); }
+.steps li.done { color: var(--ink); }
+
+.panel { display: grid; gap: 14px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); min-width: 0; scroll-margin-top: 16px; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.panel-head h2:focus { outline: none; }
+.panel-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.fine { color: var(--muted); font-size: 0.82rem; max-width: 60ch; }
+.fresh { animation: rise 260ms ease-out both; }
+@keyframes rise { from { opacity: 0.2; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Editor */
+.editor { padding: 0; gap: 0; overflow: hidden; }
+.editor-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--sunken); }
+.file { font-family: var(--font-mono); font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.code { margin: 0; padding: 12px 0; background: var(--code-bg); overflow-x: auto; font-family: var(--font-mono); font-size: 0.84rem; line-height: 1.6; tab-size: 4; }
+.code .ln { display: flex; min-width: max-content; padding-right: 16px; }
+.code .gut { flex: none; width: 3.2em; padding-right: 0.9em; text-align: right; color: var(--code-gutter); user-select: none; font-variant-numeric: tabular-nums; }
+.code .mark { flex: none; width: 1.2em; color: var(--code-mark); user-select: none; font-weight: 700; }
+.code .src { white-space: pre; }
+.code .ln.add { background: var(--code-added); }
+.t-kw { color: var(--tok-kw); font-weight: 600; } .t-str { color: var(--tok-str); } .t-num { color: var(--tok-num); }
+.t-com { color: var(--tok-com); font-style: italic; } .t-type { color: var(--tok-type); } .t-ann { color: var(--tok-ann); }
+.editor-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 12px 14px; border-top: 1px solid var(--line); }
+
+/* Results */
+.summary { display: grid; gap: 8px; }
+.summary strong { font-size: 1.02rem; font-variant-numeric: tabular-nums; }
+.summary.pass strong { color: var(--pass); }
+.summary.fail strong { color: var(--fail); }
+.segments { display: flex; gap: 3px; }
+.segments span { flex: 1; height: 6px; border-radius: 3px; background: var(--fail); }
+.segments span.ok { background: var(--pass); }
+.results { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.result { display: grid; gap: 8px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); min-width: 0; }
+.result.failed { border-color: var(--fail); background: var(--fail-soft); }
+.result-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.result-line code { background: none; padding: 0; font-weight: 600; font-size: 0.85rem; }
+.result-line .state { margin-left: auto; font-size: 0.78rem; font-weight: 700; }
+.result.passed .state, .result.passed .icon { color: var(--pass); }
+.result.failed .state, .result.failed .icon { color: var(--fail); }
+.icon { width: 18px; height: 18px; flex: none; }
+.running { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+.spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin 0.8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* AI panels */
+.ai-who { display: flex; align-items: center; gap: 10px; }
+.ai-mark { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+.ai-mark svg { width: 17px; height: 17px; }
+.ai-body { display: grid; gap: 10px; max-width: 68ch; }
+.ai-body ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; }
+.explain { display: grid; gap: 12px; }
+.explain h3 { font-size: 0.92rem; }
+.explain section { display: grid; gap: 4px; max-width: 68ch; }
+
+@media (max-width: 980px) {
+  .desk { grid-template-columns: minmax(0, 1fr); }
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  .flow { grid-template-columns: minmax(0, 1fr); }
+  .flow li { grid-template-columns: 1.5em minmax(0, 1fr); border-top: 0; border-left: 2px solid var(--line); padding: 4px 12px; }
+  .flow li::before { grid-row: span 2; }
+  .split { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .brief, .panel { padding: 16px; }
+  .editor { padding: 0; }
+  .steps li { font-size: 0.7rem; }
+  .btn { width: 100%; }
+  .btn-row { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fresh, .spinner { animation: none; }
+}
+.footer { padding-block: 0 32px; color: var(--muted); font-size: 0.82rem; }
+</style>
+
+</head>
+<body>
+<div class="band-top"><header class="wrap topbar">
+  <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">JF</span>Java Forge<span class="chip">Public demo</span></a>
+  <a class="top-link" href="#home">All problems</a>
+</header></div>
+<div class="band-notice"><p class="wrap notice"><span class="sim-badge" data-sim-icon>Simulated</span><span>Grading and AI hints on this page are prepared samples. No code runs and no AI model is called.</span></p></div>
+<main id="app" class="wrap main" tabindex="-1"></main>
+<footer class="wrap footer">Java Forge public demo. The problems, sample code, hints and explanations were written for this page.</footer>
+<noscript><p class="wrap">This demo needs JavaScript to step through the problems.</p></noscript>
+
+<script>
+"use strict";
+const DATA = {"jdk":"25.0.5.0.2","problems":[{"id":"average-score","title":"Average Score","difficulty":"Easy","concepts":["Integer division","Edge cases"],"summary":"Return the mean of an int array without losing the fractional part.","signature":"static double average(int[] scores)","statement":["A gradebook stores scores as whole numbers. Implement `average` so it returns the arithmetic mean of `scores` as a `double`."],"rules":["Return the exact mean. Do not round.","If `scores` is empty, return `0.0`.","`scores` is never `null`."],"hint":["Two failures share a pattern. `averageWithFraction` expected `1.5` but got `1.0`, and `averageOfUnevenTotal` lost its fractional part too. The value is cut to a whole number before the method returns it.","Look at the last line. `sum` and `scores.length` are both `int`. What type does Java produce when it divides one `int` by another, and at what point does that result become a `double`?","`emptyArrayReturnsZero` is a separate problem: it throws `java.lang.ArithmeticException: / by zero`. What should the method do before it divides?"],"review":["Casting `sum` to `double` before the division makes Java use floating-point division, so `1.5` survives.","The guard clause returns `0.0` before any division happens. Without it, `(double) 0 / 0` would produce `NaN` instead of throwing, which still would not match the required `0.0`.","Declaring `sum` as `long` is a good habit. An `int` total overflows once it passes 2,147,483,647."],"explanation":{"wrong":"`sum / scores.length` divides two `int` values, so Java performs integer division and drops the fraction. The `int` result is widened to `double` only afterwards, when it is returned. For an empty array, integer division by zero throws `ArithmeticException`.","fix":"Return `0.0` first when the array is empty. Then make one operand a `double` with `(double) sum / scores.length`. The cast applies to `sum` before the division, so the whole expression is evaluated in floating point.","remember":"`(double) (sum / scores.length)` does not help. The parentheses make the integer division happen first, and the cast only converts the already truncated result.","complexity":"O(n) time, O(1) extra space."},"attemptCode":"class Solution {\n    static double average(int[] scores) {\n        int sum = 0;\n        for (int score : scores) {\n            sum += score;\n        }\n        return sum / scores.length;\n    }\n}\n","fixedCode":"class Solution {\n    static double average(int[] scores) {\n        if (scores.length == 0) {\n            return 0.0;\n        }\n        long sum = 0;\n        for (int score : scores) {\n            sum += score;\n        }\n        return (double) sum / scores.length;\n    }\n}\n","attempt":[{"name":"averageOfThreeScores","input":"scores = [90, 85, 80]","expected":"85.0","actual":"85.0","passed":true},{"name":"averageWithFraction","input":"scores = [1, 2]","expected":"1.5","actual":"1.0","passed":false},{"name":"averageOfUnevenTotal","input":"scores = [70, 85, 90]","expected":"81.66666666666667","actual":"81.0","passed":false},{"name":"singleScore","input":"scores = [100]","expected":"100.0","actual":"100.0","passed":true},{"name":"emptyArrayReturnsZero","input":"scores = []","expected":"0.0","actual":"java.lang.ArithmeticException: / by zero","passed":false}],"fixed":[{"name":"averageOfThreeScores","input":"scores = [90, 85, 80]","expected":"85.0","actual":"85.0","passed":true},{"name":"averageWithFraction","input":"scores = [1, 2]","expected":"1.5","actual":"1.5","passed":true},{"name":"averageOfUnevenTotal","input":"scores = [70, 85, 90]","expected":"81.66666666666667","actual":"81.66666666666667","passed":true},{"name":"singleScore","input":"scores = [100]","expected":"100.0","actual":"100.0","passed":true},{"name":"emptyArrayReturnsZero","input":"scores = []","expected":"0.0","actual":"0.0","passed":true}]},{"id":"count-word","title":"Count a Word","difficulty":"Easy","concepts":["String equality","Regex split"],"summary":"Count whole-word matches in a sentence, ignoring case and punctuation.","signature":"static int countWord(String text, String word)","statement":["Implement `countWord` so it returns how many times `word` appears in `text` as a whole word."],"rules":["Matching ignores case: `The` and `the` are the same word.","A word is a run of the letters `A` to `Z` or `a` to `z`. Spaces, digits and punctuation separate words.","`word` contains only letters. `text` may be empty."],"hint":["Every test that expects a match returns `0`. The only passing test is `emptyTextHasNoMatches`, which expects `0` anyway. So the comparison inside the loop never succeeds, even for `\"the\"` against `\"the\"`.","What does `==` compare when both sides are `String` objects? The tokens come from `split`, which builds new `String` objects while the program runs.","Once matches are found, check the remaining tests: what does `split(\" \")` return for `\"Stop. Look, listen: stop!\"`, and should `\"Stop.\"` count as `\"stop\"`?"],"review":["`equalsIgnoreCase` compares the characters and ignores case, which covers `ignoresCase` without lowercasing every token.","Splitting on `[^A-Za-z]+` treats any run of non-letters as one separator, so `\"Stop.\"` becomes `\"Stop\"`.","To support accented letters such as `é`, split on the regex `\\P{L}+` instead (written `\"\\\\P{L}+\"` in Java source). It keeps every Unicode letter."],"explanation":{"wrong":"`token == word` asks whether both variables point to the same object. `split` creates new `String` objects, so the references differ even when the characters match. Splitting on a single space also leaves punctuation attached, so `\"Stop.\"` could never match `\"stop\"`.","fix":"Compare contents with `equals`, or with `equalsIgnoreCase` when case should not matter. Split on a regular expression that matches any run of non-letters.","remember":"`==` can appear to work with string literals because Java reuses identical literals from one shared pool. Strings built at run time, such as the results of `split`, `substring` or user input, expose the bug.","complexity":"O(n) time in the length of `text`."},"attemptCode":"class Solution {\n    static int countWord(String text, String word) {\n        int count = 0;\n        for (String token : text.split(\" \")) {\n            if (token == word) {\n                count++;\n            }\n        }\n        return count;\n    }\n}\n","fixedCode":"class Solution {\n    static int countWord(String text, String word) {\n        int count = 0;\n        for (String token : text.split(\"[^A-Za-z]+\")) {\n            if (token.equalsIgnoreCase(word)) {\n                count++;\n            }\n        }\n        return count;\n    }\n}\n","attempt":[{"name":"countsLowercaseMatches","input":"text = \"the cat and the hat\", word = \"the\"","expected":"2","actual":"0","passed":false},{"name":"ignoresCase","input":"text = \"The cat and THE hat\", word = \"the\"","expected":"2","actual":"0","passed":false},{"name":"ignoresPunctuation","input":"text = \"Stop. Look, listen: stop!\", word = \"stop\"","expected":"2","actual":"0","passed":false},{"name":"matchesWholeWordsOnly","input":"text = \"theme there the\", word = \"the\"","expected":"1","actual":"0","passed":false},{"name":"emptyTextHasNoMatches","input":"text = \"\", word = \"the\"","expected":"0","actual":"0","passed":true}],"fixed":[{"name":"countsLowercaseMatches","input":"text = \"the cat and the hat\", word = \"the\"","expected":"2","actual":"2","passed":true},{"name":"ignoresCase","input":"text = \"The cat and THE hat\", word = \"the\"","expected":"2","actual":"2","passed":true},{"name":"ignoresPunctuation","input":"text = \"Stop. Look, listen: stop!\", word = \"stop\"","expected":"2","actual":"2","passed":true},{"name":"matchesWholeWordsOnly","input":"text = \"theme there the\", word = \"the\"","expected":"1","actual":"1","passed":true},{"name":"emptyTextHasNoMatches","input":"text = \"\", word = \"the\"","expected":"0","actual":"0","passed":true}]},{"id":"second-largest","title":"Second Largest Value","difficulty":"Medium","concepts":["Arrays","Edge cases","OptionalInt"],"summary":"Find the second-largest distinct value, and report when there is none.","signature":"static OptionalInt secondLargest(int[] nums)","statement":["Implement `secondLargest` so it returns the second-largest distinct value in `nums`."],"rules":["Duplicates count once: for `[5, 5, 3]` the answer is `3`.","Return `OptionalInt.empty()` when `nums` has fewer than two distinct values.","Do not modify `nums`. The caller keeps using the array.","`nums` is never `null`."],"hint":["Two tests pass and four fail, and the failures have different causes.","`duplicatesOfLargest` and `allEqualHasNoSecond` return a value equal to the largest one. After sorting, is the element at `nums.length - 2` always different from the last element?","`singleElementHasNoSecond` throws `ArrayIndexOutOfBoundsException` at index `-1`. Which inputs have no second-largest value, and what should the method return for them?","`doesNotModifyInput` fails because `Arrays.sort` reorders the caller's array in place. Can you find the answer in one pass that only reads `nums`?"],"review":["One pass that tracks the largest and second-largest values runs in O(n) and leaves `nums` untouched.","The condition `n \u003c first` skips duplicates of the current largest value, which fixes `[5, 5, 3]`.","Using `null` for \"not seen yet\" works here because each comparison unboxes the `Integer` to an `int`. Comparing two `Integer` objects with `==` would bring back the reference bug from Count a Word."],"explanation":{"wrong":"Reading `nums[nums.length - 2]` after sorting assumes there are at least two elements and that the last two differ. A one-element array breaks the first assumption and duplicates break the second. `Arrays.sort` also sorts the caller's array in place.","fix":"Scan the array once. Keep the largest value seen so far and the largest value strictly below it. A new maximum moves the old maximum down to second place.","remember":"List the edge cases before you write code: duplicates, all values equal, a single element, negative values.","complexity":"O(n) time, O(1) extra space. A stream with `distinct()` and `sorted()` also works, but it takes O(n log n)."},"attemptCode":"import java.util.Arrays;\nimport java.util.OptionalInt;\n\nclass Solution {\n    static OptionalInt secondLargest(int[] nums) {\n        Arrays.sort(nums);\n        return OptionalInt.of(nums[nums.length - 2]);\n    }\n}\n","fixedCode":"import java.util.OptionalInt;\n\nclass Solution {\n    static OptionalInt secondLargest(int[] nums) {\n        Integer first = null;\n        Integer second = null;\n        for (int n : nums) {\n            if (first == null || n > first) {\n                second = first;\n                first = n;\n            } else if (n \u003c first && (second == null || n > second)) {\n                second = n;\n            }\n        }\n        return second == null ? OptionalInt.empty() : OptionalInt.of(second);\n    }\n}\n","attempt":[{"name":"distinctValues","input":"nums = [4, 9, 2, 7]","expected":"OptionalInt[7]","actual":"OptionalInt[7]","passed":true},{"name":"duplicatesOfLargest","input":"nums = [5, 5, 3]","expected":"OptionalInt[3]","actual":"OptionalInt[5]","passed":false},{"name":"negativeNumbers","input":"nums = [-3, -1, -2]","expected":"OptionalInt[-2]","actual":"OptionalInt[-2]","passed":true},{"name":"allEqualHasNoSecond","input":"nums = [8, 8, 8]","expected":"OptionalInt.empty","actual":"OptionalInt[8]","passed":false},{"name":"singleElementHasNoSecond","input":"nums = [42]","expected":"OptionalInt.empty","actual":"java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 1","passed":false},{"name":"doesNotModifyInput","input":"nums = [3, 1, 2], then read nums again","expected":"[3, 1, 2]","actual":"[1, 2, 3]","passed":false}],"fixed":[{"name":"distinctValues","input":"nums = [4, 9, 2, 7]","expected":"OptionalInt[7]","actual":"OptionalInt[7]","passed":true},{"name":"duplicatesOfLargest","input":"nums = [5, 5, 3]","expected":"OptionalInt[3]","actual":"OptionalInt[3]","passed":true},{"name":"negativeNumbers","input":"nums = [-3, -1, -2]","expected":"OptionalInt[-2]","actual":"OptionalInt[-2]","passed":true},{"name":"allEqualHasNoSecond","input":"nums = [8, 8, 8]","expected":"OptionalInt.empty","actual":"OptionalInt.empty","passed":true},{"name":"singleElementHasNoSecond","input":"nums = [42]","expected":"OptionalInt.empty","actual":"OptionalInt.empty","passed":true},{"name":"doesNotModifyInput","input":"nums = [3, 1, 2], then read nums again","expected":"[3, 1, 2]","actual":"[3, 1, 2]","passed":true}]}]};
+
+const ICONS = {
+  check: '<svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8.2" stroke-width="1.6"/><path d="M6.4 10.3l2.4 2.4 4.8-5"/></svg>',
+  cross: '<svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="8.2" stroke-width="1.6"/><path d="M7.2 7.2l5.6 5.6M12.8 7.2l-5.6 5.6"/></svg>',
+  flask: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 1.8h4M6.6 1.8v4.1L2.9 12.4a1.3 1.3 0 0 0 1.1 1.9h8a1.3 1.3 0 0 0 1.1-1.9L9.4 5.9V1.8"/><path d="M4.4 10h7.2"/></svg>',
+  spark: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5l1.7 4.6 4.8 1.4-4.8 1.6L10 14.8l-1.7-4.7-4.8-1.6 4.8-1.4z"/><path d="M15.5 13.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg>',
+  play: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 2.8v10.4a.6.6 0 0 0 .9.5l8.3-5.2a.6.6 0 0 0 0-1L5.4 2.3a.6.6 0 0 0-.9.5z"/></svg>',
+  arrow: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>',
+};
+const STEPS = ['Submit sample', 'Failing tests', 'AI hint', 'Resubmit fixed', 'Pass'];
+const STAGE_ORDER = ['ready', 'running-attempt', 'failed', 'hint-loading', 'hinted', 'fixed-loaded', 'running-fixed', 'passed'];
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const jdk = DATA.jdk.split('.').slice(0, 3).join('.');
+const states = {};
+const passedIds = new Set();
+let timer = null;
+let focusAfterRender = null;
+let freshId = null;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const rich = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+const simBadge = label => `<span class="sim-badge">${ICONS.flask}${esc(label)}</span>`;
+const stageAt = (state, name) => STAGE_ORDER.indexOf(state.stage) >= STAGE_ORDER.indexOf(name);
+
+const KEYWORDS = new Set('abstract assert boolean break byte case catch char class continue default do double else enum extends final finally float for if implements import instanceof int interface long native new null package private protected public record return sealed short static super switch synchronized this throw throws transient true false try var void volatile while yield'.split(' '));
+const TOKEN = /(\/\/.*$)|("(?:[^"\\]|\\.)*")|('(?:[^'\\]|\\.)*')|(\b\d[\d_]*(?:\.\d+)?[dDfFlL]?\b)|(@[A-Za-z_]\w*)|([A-Za-z_$][\w$]*)/g;
+function highlight(line) {
+  let out = '', last = 0;
+  for (const m of line.matchAll(TOKEN)) {
+    out += esc(line.slice(last, m.index));
+    const t = m[0];
+    const cls = m[1] ? 'com' : (m[2] || m[3]) ? 'str' : m[4] ? 'num' : m[5] ? 'ann' : KEYWORDS.has(t) ? 'kw' : /^[A-Z]/.test(t) ? 'type' : '';
+    out += cls ? `<span class="t-${cls}">${esc(t)}</span>` : esc(t);
+    last = m.index + t.length;
+  }
+  return out + esc(line.slice(last));
+}
+// Line diff (LCS) so the fixed sample can mark what changed.
+function lineDiff(before, after) {
+  const n = before.length, m = after.length;
+  const dp = Array.from({length: n + 1}, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    dp[i][j] = before[i] === after[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const added = new Set();
+  let i = 0, j = 0;
+  while (j < m) {
+    if (i < n && before[i] === after[j]) { i++; j++; }
+    else if (i < n && dp[i + 1][j] >= dp[i][j + 1]) i++;
+    else added.add(j++);
+  }
+  return {added, removed: n - dp[0][0]};
+}
+
+function codeView(p, fixed) {
+  const lines = (fixed ? p.fixedCode : p.attemptCode).replace(/\n$/, '').split('\n');
+  const diff = fixed ? lineDiff(p.attemptCode.replace(/\n$/, '').split('\n'), lines) : null;
+  const body = lines.map((line, i) => {
+    const add = diff && diff.added.has(i);
+    return `<span class="ln${add ? ' add' : ''}"><span class="gut">${i + 1}</span><span class="mark">${add ? '+' : ''}</span><span class="src">${highlight(line) || ' '}</span></span>`;
+  }).join('');
+  const label = fixed ? 'Fixed sample' : 'Sample attempt';
+  const chip = fixed ? `<span class="chip done">${diff.added.size} lines added, ${diff.removed} removed</span>` : '<span class="chip">Read-only</span>';
+  return {html: `<pre class="code" tabindex="0" aria-label="Solution.java, ${label.toLowerCase()}"><code>${body}</code></pre>`, label, chip};
+}
+
+function caseList(rows) {
+  return `<ul class="cases">${rows.map(r => `<li><code class="name">${esc(r.name)}</code><dl class="io"><dt>Input</dt><dd><code>${esc(r.input)}</code></dd><dt>Expected</dt><dd><code>${esc(r.expected)}</code></dd></dl></li>`).join('')}</ul>`;
+}
+
+function resultsPanel(p, attemptNo, rows, id, footer) {
+  const passed = rows.filter(r => r.passed).length, all = passed === rows.length;
+  const items = rows.map(r => r.passed
+    ? `<li class="result passed"><div class="result-line">${ICONS.check}<code>${esc(r.name)}</code><span class="state">Passed</span></div></li>`
+    : `<li class="result failed"><div class="result-line">${ICONS.cross}<code>${esc(r.name)}</code><span class="state">Failed</span></div><dl class="io"><dt>Input</dt><dd><code>${esc(r.input)}</code></dd><dt>Expected</dt><dd><code>${esc(r.expected)}</code></dd><dt>Actual</dt><dd class="actual"><code>${esc(r.actual)}</code></dd></dl></li>`).join('');
+  return `<section class="panel${freshId === id ? ' fresh' : ''}" id="${id}" aria-labelledby="${id}-h">
+    <div class="panel-head"><h2 id="${id}-h" tabindex="-1">Submission ${attemptNo} · Test results</h2>${simBadge('Simulated results')}</div>
+    <div class="summary ${all ? 'pass' : 'fail'}"><strong>${passed} of ${rows.length} tests passed</strong><div class="segments" aria-hidden="true">${rows.map(r => `<span class="${r.passed ? 'ok' : ''}"></span>`).join('')}</div></div>
+    <ul class="results">${items}</ul>
+    <p class="fine">Simulated: this page does not run code. These results were recorded by running this exact sample on JDK ${esc(jdk)}.</p>
+    ${footer || ''}
+  </section>`;
+}
+
+function runningPanel(id, text) {
+  return `<section class="panel fresh" id="${id}" aria-busy="true"><div class="panel-head"><div class="running"><span class="spinner" aria-hidden="true"></span><span>${esc(text)}</span></div>${simBadge('Simulated')}</div></section>`;
+}
+
+function aiPanel(id, title, badge, bodyHtml, footer) {
+  return `<section class="panel${freshId === id ? ' fresh' : ''}" id="${id}" aria-labelledby="${id}-h">
+    <div class="panel-head"><div class="ai-who"><span class="ai-mark">${ICONS.spark}</span><h2 id="${id}-h" tabindex="-1">${esc(title)}</h2></div>${simBadge(badge)}</div>
+    <div class="ai-body">${bodyHtml}</div>
+    <p class="fine">Prepared in advance for this demo. No AI model was called.</p>
+    ${footer || ''}
+  </section>`;
+}
+
+function stepList(state) {
+  const progress = {ready: 0, 'running-attempt': 0, failed: 1, 'hint-loading': 2, hinted: 2, 'fixed-loaded': 3, 'running-fixed': 3, passed: 5}[state.stage];
+  return `<ol class="steps" aria-label="Demo progress">${STEPS.map((s, i) => `<li class="${i < progress ? 'done' : i === progress ? 'current' : ''}"${i === progress ? ' aria-current="step"' : ''}>${esc(s)}</li>`).join('')}</ol>`;
+}
+
+function renderHome() {
+  document.title = 'Java Forge Demo';
+  const first = DATA.problems[0];
+  const cards = DATA.problems.map(p => `<a class="card" href="#${p.id}">
+      <div class="row"><span class="chip ${p.difficulty.toLowerCase()}">${esc(p.difficulty)}</span>${p.concepts.map(c => `<span class="chip">${esc(c)}</span>`).join('')}${passedIds.has(p.id) ? '<span class="chip done">Passed</span>' : ''}</div>
+      <h2>${esc(p.title)}</h2>
+      <p>${rich(p.summary)}</p>
+      <div class="open"><span>${p.attempt.length} tests</span><span>Open problem</span></div>
+    </a>`).join('');
+  app.innerHTML = `
+    <section class="intro">
+      <p class="eyebrow">Java practice platform</p>
+      <h1>Write Java, see which tests fail, and get a hint instead of the answer.</h1>
+      <p class="lede">Java Forge is a study tool built around one loop: submit code, read the failing tests, ask an AI tutor for a hint, fix the code and pass. Open a problem to replay that loop with prepared samples.</p>
+      <div class="btn-row"><a class="btn primary" href="#${first.id}">Open ${esc(first.title)}${ICONS.arrow}</a></div>
+    </section>
+    <section class="section" aria-labelledby="problems-h"><h2 id="problems-h">Problems</h2><div class="cards">${cards}</div></section>
+    <section class="section" aria-labelledby="flow-h"><h2 id="flow-h">What you click through</h2>
+      <ol class="flow">
+        <li><strong>Submit the sample attempt</strong><span>A first try with a typical mistake.</span></li>
+        <li><strong>Read the failing tests</strong><span>Input, expected and actual output for each failure.</span></li>
+        <li><strong>Ask for an AI hint</strong><span>Questions that point at the bug without giving the answer.</span></li>
+        <li><strong>Resubmit the fixed sample</strong><span>Changed lines are marked in the editor.</span></li>
+        <li><strong>Pass and review</strong><span>An AI review and a written explanation.</span></li>
+      </ol>
+    </section>
+    <section class="split" aria-label="About this demo">
+      <div><h2>In this demo</h2><ul>
+        <li>Three Java problems, samples, hints and explanations written for this page.</li>
+        <li>Test results recorded by running every sample on JDK ${esc(jdk)}.</li>
+        <li>AI hints and reviews written in advance and marked Simulated.</li>
+        <li>No sign-in. The page makes no requests of its own and stores nothing.</li>
+      </ul></div>
+      <div><h2>In the full app</h2><ul>
+        <li>Learners write their own code, which runs in a sandboxed Docker container with no network, a read-only file system and dropped Linux capabilities.</li>
+        <li>Claude or OpenAI grade answers and give hints. Calls go through the server, so API keys never reach the browser.</li>
+        <li>Drafts, grades and review schedules sync between devices.</li>
+      </ul></div>
+    </section>`;
+}
+
+function renderProblem(p) {
+  const state = states[p.id] || (states[p.id] = {stage: 'ready'});
+  document.title = p.title + ' · Java Forge Demo';
+  const fixed = stageAt(state, 'fixed-loaded');
+  const code = codeView(p, fixed);
+  const next = DATA.problems[DATA.problems.indexOf(p) + 1];
+  const busy = state.stage === 'running-attempt' || state.stage === 'running-fixed';
+
+  let editorAction = '';
+  if (state.stage === 'ready' || state.stage === 'running-attempt')
+    editorAction = `<button class="btn primary" data-action="submit-attempt"${busy ? ' disabled' : ''}>${ICONS.play}${busy ? 'Running tests…' : 'Submit sample attempt'}</button>`;
+  else if (state.stage === 'fixed-loaded' || state.stage === 'running-fixed')
+    editorAction = `<button class="btn primary" data-action="submit-fixed"${busy ? ' disabled' : ''}>${ICONS.play}${busy ? 'Running tests…' : 'Resubmit fixed sample'}</button>`;
+  const editorNote = state.stage === 'ready' ? `Runs the ${p.attempt.length} tests on the left (simulated).`
+    : fixed ? 'The fixed sample replaces the attempt. Added lines are marked +.' : 'Sample attempt submitted.';
+
+  const feed = [];
+  if (state.stage === 'running-attempt') feed.push(runningPanel('run-1', `Running ${p.attempt.length} tests on Solution.java…`));
+  if (stageAt(state, 'failed'))
+    feed.push(resultsPanel(p, 1, p.attempt, 'run-1', state.stage === 'failed'
+      ? `<div class="panel-foot"><span class="fine">Stuck? The tutor answers with questions, not code.</span><button class="btn primary" data-action="hint">${ICONS.spark}Ask AI for a hint</button></div>` : ''));
+  if (state.stage === 'hint-loading') feed.push(runningPanel('hint', 'The AI tutor is reading the failing tests…'));
+  if (stageAt(state, 'hinted'))
+    feed.push(aiPanel('hint', 'AI hint', 'Simulated AI hint', p.hint.map(h => `<p>${rich(h)}</p>`).join(''), state.stage === 'hinted'
+      ? `<div class="panel-foot"><span class="fine">Next, compare your idea with a corrected version.</span><button class="btn primary" data-action="load-fixed">Load fixed sample${ICONS.arrow}</button></div>` : ''));
+  if (state.stage === 'running-fixed') feed.push(runningPanel('run-2', `Running ${p.fixed.length} tests on the fixed Solution.java…`));
+  if (state.stage === 'passed') {
+    feed.push(resultsPanel(p, 2, p.fixed, 'run-2'));
+    feed.push(aiPanel('review', 'AI review', 'Simulated AI review',
+      `<p><strong>All ${p.fixed.length} tests pass.</strong></p><ul>${p.review.map(r => `<li>${rich(r)}</li>`).join('')}</ul>`));
+    const e = p.explanation;
+    feed.push(`<section class="panel${freshId === 'run-2' ? ' fresh' : ''}" id="explanation" aria-labelledby="explanation-h">
+      <div class="panel-head"><h2 id="explanation-h" tabindex="-1">Explanation</h2><span class="chip">Written for this demo</span></div>
+      <div class="explain">
+        <section><h3>Why the attempt failed</h3><p>${rich(e.wrong)}</p></section>
+        <section><h3>The fix</h3><p>${rich(e.fix)}</p></section>
+        <section><h3>Remember</h3><p>${rich(e.remember)}</p></section>
+        <section><h3>Complexity</h3><p>${rich(e.complexity)}</p></section>
+      </div>
+      <div class="panel-foot"><button class="btn" data-action="restart">Replay this problem</button>${next
+        ? `<a class="btn primary" href="#${next.id}">Next: ${esc(next.title)}${ICONS.arrow}</a>`
+        : `<a class="btn primary" href="#home">Back to all problems${ICONS.arrow}</a>`}</div>
+    </section>`);
+  }
+
+  app.innerHTML = `
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="#home">All problems</a><span aria-hidden="true">/</span><span>${esc(p.title)}</span></nav>
+    <div class="desk">
+      <article class="brief" aria-labelledby="problem-h">
+        <div class="row"><span class="chip ${p.difficulty.toLowerCase()}">${esc(p.difficulty)}</span>${p.concepts.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>
+        <h1 id="problem-h">${esc(p.title)}</h1>
+        ${p.statement.map(s => `<p>${rich(s)}</p>`).join('')}
+        <h2>Method</h2>
+        <pre class="sig"><code>${highlight(p.signature)}</code></pre>
+        <h2>Rules</h2>
+        <ul class="rules">${p.rules.map(r => `<li>${rich(r)}</li>`).join('')}</ul>
+        <h2>Tests (${p.attempt.length})</h2>
+        ${caseList(p.attempt)}
+      </article>
+      <section class="work" aria-label="Workspace">
+        ${stepList(state)}
+        <div class="panel editor" id="editor">
+          <div class="editor-head"><span class="file">Solution.java <span class="chip">${code.label}</span></span>${code.chip}</div>
+          ${code.html}
+          <div class="editor-foot"><span class="fine">${esc(editorNote)}</span><div class="btn-row">${state.stage !== 'ready' && !busy ? '<button class="btn" data-action="restart">Restart</button>' : ''}${editorAction}</div></div>
+        </div>
+        <div class="work" aria-live="polite">${feed.join('')}</div>
+      </section>
+    </div>`;
+}
+
+function render() {
+  const p = DATA.problems.find(x => x.id === location.hash.slice(1));
+  if (p) renderProblem(p); else renderHome();
+  document.querySelectorAll('[data-sim-icon]').forEach(el => { if (!el.querySelector('svg')) el.insertAdjacentHTML('afterbegin', ICONS.flask); });
+  if (focusAfterRender) {
+    const target = document.getElementById(focusAfterRender);
+    focusAfterRender = null;
+    if (target) {
+      target.scrollIntoView({block: target.id === 'editor' ? 'start' : 'nearest', behavior: reducedMotion ? 'auto' : 'smooth'});
+      const heading = target.querySelector('h2[tabindex="-1"]');
+      if (heading) heading.focus({preventScroll: true});
+    }
+  }
+  freshId = null;
+}
+
+function currentProblem() { return DATA.problems.find(x => x.id === location.hash.slice(1)); }
+function setStage(p, stage, focusId) {
+  states[p.id].stage = stage;
+  if (stage === 'passed') passedIds.add(p.id);
+  focusAfterRender = focusId || null;
+  freshId = focusId || null;
+  render();
+}
+function later(fn, ms) {
+  clearTimeout(timer);
+  timer = setTimeout(fn, reducedMotion ? Math.min(ms, 250) : ms);
+}
+
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-action]');
+  if (!button || button.disabled) return;
+  const p = currentProblem();
+  if (!p) return;
+  const action = button.dataset.action;
+  if (action === 'submit-attempt') {
+    setStage(p, 'running-attempt', 'run-1');
+    later(() => setStage(p, 'failed', 'run-1'), 900);
+  } else if (action === 'hint') {
+    setStage(p, 'hint-loading', 'hint');
+    later(() => setStage(p, 'hinted', 'hint'), 800);
+  } else if (action === 'load-fixed') {
+    setStage(p, 'fixed-loaded', 'editor');
+  } else if (action === 'submit-fixed') {
+    setStage(p, 'running-fixed', 'run-2');
+    later(() => setStage(p, 'passed', 'run-2'), 900);
+  } else if (action === 'restart') {
+    clearTimeout(timer);
+    setStage(p, 'ready', 'editor');
+  }
+});
+
+window.addEventListener('hashchange', () => {
+  clearTimeout(timer);
+  // Leaving a problem mid-animation settles it back to the step before the pending one.
+  const settle = {'running-attempt': 'ready', 'hint-loading': 'failed', 'running-fixed': 'fixed-loaded'};
+  for (const id in states) if (settle[states[id].stage]) states[id].stage = settle[states[id].stage];
+  render();
+  window.scrollTo(0, 0);
+});
+const app = document.getElementById('app');
+render();
+</script>
+</body>
+</html>
