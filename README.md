@@ -1,12 +1,20 @@
-# Java Forge Demo
+# Java Forge — Java practice with AI-assisted debugging
 
-A click-through demo of Java Forge, a Java practice tool built around one loop: submit code, read the failing tests, ask an AI tutor for a hint, fix the code and pass.
+Java Forge helps beginners learn to debug Java. A learner submits code, sees exactly which tests failed, and gets a hint about what to inspect before trying again.
 
-This public demo replays that loop with prepared samples. **Grading and AI hints are simulated.** The page runs no code, calls no AI model, needs no login and stores nothing.
+**Try the demo.** Download [`index.html`](index.html) using GitHub’s download button, then open it in your browser. It needs no installation or login. The demo replays real JDK 25 test results with scripted AI hints and reviews. Live Grok integration is planned.
 
-## Try it
+## See one exercise
 
-Open `index.html` in a browser, or publish this repository with GitHub Pages: **Settings → Pages → Deploy from a branch → `main` / `(root)`**.
+In **Average Score**, the sample returns `1.0` for `[1, 2]`, where the expected result is `1.5`. The hint asks what happens when Java divides two `int` values before converting the result to a `double`. After loading the fixed sample, the demo shows all **5 of 5** tests passing. [See the recorded test results](samples/results.json)
+
+## How I plan to use Grok
+
+I plan to send the exercise prompt, the learner’s code, and the visible compiler error or failing test output to Grok. It will give the learner one hint grounded in that evidence, without revealing the finished solution. The test runner will still determine whether the submission passes.
+
+I’ll start with the three exercises in this demo and check whether each hint identifies the right issue, suggests an actionable next step, and avoids giving away the answer.
+
+## Demo walkthrough
 
 Each problem walks through five steps:
 
